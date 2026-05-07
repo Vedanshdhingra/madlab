@@ -1,0 +1,34 @@
+# Project specific
+*.iml
+.gradle
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+# Build artifacts
+*.apk
+*.ap_
+*.dex
+*.class
+
+# Generated files
+bin/
+gen/
+
+# Log files
+*.log
+
+# Android Studio / IntelliJ files
+*.iws
+*.out
+
+# Keystore files
+*.jks
+*.keystore
+
+# Google Services
+google-services.json

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Sophisticated deep translucent indigo -->
+    <item>
+        <shape>
+            <solid android:color="@color/glass_06" />
+        </shape>
+    </item>
+
+    <!-- Glassmorphism Shine -->
+    <item>
+        <shape>
+            <gradient
+                android:startColor="#1AFFFFFF"
+                android:endColor="#00FFFFFF"
+                android:angle="135"/>
+        </shape>
+    </item>
+
+    <!-- Bottom Neon Border Divider -->
+    <item android:top="-2dp" android:left="-2dp" android:right="-2dp">
+        <shape>
+            <stroke android:width="1dp" android:color="@color/border_glow" />
+        </shape>
+    </item>
+</layer-list>

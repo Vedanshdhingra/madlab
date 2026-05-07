@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Backgrounds -->
+    <color name="cosmic_bg_deep">#05010A</color>
+    <color name="cosmic_bg_mid">#0B0220</color>
+    <color name="cosmic_bg_light">#140028</color>
+
+    <!-- Accents -->
+    <color name="neon_purple">#A855F7</color>
+    <color name="cosmic_pink">#D946EF</color>
+    <color name="cyan_accent">#22D3EE</color>
+    <color name="gold_urgent">#FACC15</color>
+
+    <!-- Note Colors -->
+    <color name="note_journal">#22D3EE</color> <!-- Cyan for Journal -->
+    <color name="note_idea">#FACC15</color>    <!-- Gold for Idea -->
+    <color name="note_secret">#D946EF</color>  <!-- Pink for Secret -->
+    <color name="cyberpunk_purple">#A855F7</color>
+
+    <!-- Glass/Surfaces -->
+    <color name="glass_06">#1AFFFFFF</color> <!-- Slightly more visible -->
+    <color name="glass_09">#E60B0220</color> <!-- ~90% Opaque Dark Indigo for Notes -->
+    <color name="border_glow">#59A855F7</color> <!-- ~35% Neon Purple -->
+
+    <color name="text_secondary">#94A3B8</color>
+</resources>
