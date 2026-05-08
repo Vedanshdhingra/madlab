@@ -4,6 +4,17 @@
 
 ---
 
+## 📸 Preview
+
+<div align="center">
+  <img src="cosmic_main.jpeg" width="350" alt="Cosmic Notes App Interface">
+  <img src="cosmic_edit.jpeg" width="350" alt="Cosmic Notes Edit Dialog">
+</div>
+
+*To see these images, please save the screenshots as 'cosmic_main.jpg' and 'cosmic_edit.jpg' in the project root.*
+
+---
+
 ## ✨ Features
 
 ### 🛸 Interactive Cosmos
