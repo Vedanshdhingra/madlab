@@ -1,34 +1,53 @@
-# Project specific
-*.iml
-.gradle
-/local.properties
-/.idea/
-.DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
+# Gradle files
+.gradle/
+build/
+/*/build/
 
-# Build artifacts
-*.apk
-*.ap_
-*.dex
-*.class
+# Local configuration file (sdk path, etc)
+local.properties
 
-# Generated files
-bin/
-gen/
-
-# Log files
+# Log Files
 *.log
 
-# Android Studio / IntelliJ files
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
 *.iws
-*.out
+*.ipr
+out/
 
 # Keystore files
 *.jks
 *.keystore
 
+# External native build artifacts
+.externalNativeBuild/
+.cxx/
+
 # Google Services
 google-services.json
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Captures
+captures/
+
+# Lint
+lint/
+lint-results.xml
+lint-results_files/
+
+# Backup files
+*.bak
+*.swp
+*~
+
+# Java
+*.class

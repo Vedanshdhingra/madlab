@@ -11,7 +11,8 @@
 *   **Intelligent Bounds**: A strict movement system ensures notes never overlap the holographic control center.
 *   **Dynamic Background**: 120+ twinkling stars in white, neon purple, and cyan that drift and pulse in deep space.
 
-### 🛡️ Secure & Organized
+### 🛡️ Secure & Persistent
+*   **SQLite Persistence**: Integrated with **Android Room Database**. Your notes, their positions, and rotations are saved automatically and survive app restarts.
 *   **Biometric Security**: "Secret" category notes are masked (••••) and require fingerprint/face authentication to view.
 *   **Futuristic Filtering**: A custom Cyberpunk-styled bottom bar allows you to instantly filter notes by category.
 *   **Smart Wrapping**: Notes automatically adapt their width and wrap text gracefully, maintaining a clean glassmorphic layout.

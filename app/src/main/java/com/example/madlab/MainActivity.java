@@ -29,9 +29,14 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.card.MaterialCardView;
 
+import com.example.madlab.db.AppDatabase;
+import com.example.madlab.db.NoteEntity;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Executor;
 
 public class MainActivity extends AppCompatActivity {
@@ -41,6 +46,8 @@ public class MainActivity extends AppCompatActivity {
     private final List<NoteViewWrapper> noteWrappers = new ArrayList<>();
     private String currentFilter = "All";
     private boolean isDialogActive = false;
+    private AppDatabase database;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private enum NoteType {
         JOURNAL("Journal", "📔", R.color.note_journal),
@@ -64,12 +71,14 @@ public class MainActivity extends AppCompatActivity {
         NoteType type;
         String content;
         ObjectAnimator animator;
+        int dbId; // Store DB ID for updates
 
-        NoteViewWrapper(View view, NoteType type, String content, ObjectAnimator animator) {
+        NoteViewWrapper(View view, NoteType type, String content, ObjectAnimator animator, int dbId) {
             this.view = view;
             this.type = type;
             this.content = content;
             this.animator = animator;
+            this.dbId = dbId;
         }
     }
 
@@ -80,6 +89,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         
         notesContainer = findViewById(R.id.notes_container);
+        database = AppDatabase.getDatabase(this);
         addStars(120);
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
@@ -91,7 +101,22 @@ public class MainActivity extends AppCompatActivity {
         setupButtons();
         setupFilters();
 
-        notesContainer.post(() -> addSampleNotes(15));
+        notesContainer.post(this::loadNotesFromDatabase);
+    }
+
+    private void loadNotesFromDatabase() {
+        executor.execute(() -> {
+            List<NoteEntity> notes = database.noteDao().getAllNotes();
+            runOnUiThread(() -> {
+                if (notes.isEmpty()) {
+                    addSampleNotes(10);
+                } else {
+                    for (NoteEntity note : notes) {
+                        addNoteToUI(note);
+                    }
+                }
+            });
+        });
     }
 
     private void setupButtons() {
@@ -170,36 +195,38 @@ public class MainActivity extends AppCompatActivity {
             "Meeting at the nebula.", "Drafting interstellar plans.",
             "Reflecting on starlight.", "Gravity is just a suggestion."
         };
-        for (int i = 0; i < count; i++) {
-            NoteType type = NoteType.values()[random.nextInt(NoteType.values().length)];
-            int x = random.nextInt(Math.max(1, notesContainer.getWidth() - 400));
-            int y = random.nextInt(Math.max(1, notesContainer.getHeight() - 200));
-            float rotation = (random.nextFloat() - 0.5f) * 20f;
-            addNote(type, contents[random.nextInt(contents.length)], x, y, rotation);
-        }
+        notesContainer.post(() -> {
+            for (int i = 0; i < count; i++) {
+                NoteType type = NoteType.values()[random.nextInt(NoteType.values().length)];
+                int x = random.nextInt(Math.max(1, notesContainer.getWidth() - 400));
+                int y = random.nextInt(Math.max(1, notesContainer.getHeight() - 200));
+                float rotation = (random.nextFloat() - 0.5f) * 20f;
+                createNewNote(type, contents[random.nextInt(contents.length)], x, y, rotation);
+            }
+        });
     }
 
-    private void addNote(NoteType type, String content, int x, int y, float rotation) {
+    private void addNoteToUI(NoteEntity entity) {
+        NoteType type = NoteType.valueOf(entity.type);
         View noteView = LayoutInflater.from(this).inflate(R.layout.item_note, notesContainer, false);
-        updateNoteView(noteView, type, content);
+        updateNoteView(noteView, type, entity.content);
 
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT
         );
-        params.leftMargin = x;
-        params.topMargin = y;
-        // Prevent squishing on right/bottom edges from the start
+        params.leftMargin = entity.x;
+        params.topMargin = entity.y;
         params.rightMargin = -2000; 
         params.bottomMargin = -2000;
 
         noteView.setLayoutParams(params);
-        noteView.setRotation(rotation);
+        noteView.setRotation(entity.rotation);
 
         notesContainer.addView(noteView);
 
         ObjectAnimator floatingAnimator = startFloatingAnimation(noteView);
-        NoteViewWrapper wrapper = new NoteViewWrapper(noteView, type, content, floatingAnimator);
+        NoteViewWrapper wrapper = new NoteViewWrapper(noteView, type, entity.content, floatingAnimator, entity.id);
         noteWrappers.add(wrapper);
         
         setupNoteInteractions(wrapper);
@@ -207,6 +234,40 @@ public class MainActivity extends AppCompatActivity {
         if (!currentFilter.equals("All") && !type.label.equals(currentFilter)) {
             noteView.setVisibility(View.GONE);
         }
+    }
+
+    private void createNewNote(NoteType type, String content, int x, int y, float rotation) {
+        NoteEntity entity = new NoteEntity(type.name(), content, x, y, rotation);
+        executor.execute(() -> {
+            long id = database.noteDao().insert(entity);
+            entity.id = (int) id;
+            runOnUiThread(() -> addNoteToUI(entity));
+        });
+    }
+
+    private void updateNoteInDatabase(NoteViewWrapper wrapper) {
+        // Capture exact layout parameters to ensure we save the 'resting' position
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) wrapper.view.getLayoutParams();
+        final int x = params.leftMargin;
+        final int y = params.topMargin;
+        final float rotation = wrapper.view.getRotation();
+        final String content = wrapper.content;
+        final String typeName = wrapper.type.name();
+        final int id = wrapper.dbId;
+
+        executor.execute(() -> {
+            NoteEntity entity = new NoteEntity(typeName, content, x, y, rotation);
+            entity.id = id;
+            database.noteDao().update(entity);
+        });
+    }
+
+    private void deleteNoteFromDatabase(NoteViewWrapper wrapper) {
+        executor.execute(() -> {
+            NoteEntity entity = new NoteEntity();
+            entity.id = wrapper.dbId;
+            database.noteDao().delete(entity);
+        });
     }
 
     private void updateNoteView(View view, NoteType type, String content) {
@@ -300,17 +361,25 @@ public class MainActivity extends AppCompatActivity {
                     v.setAlpha(1.0f);
                     applyGlow(v, false);
                     
-                    // "Drop" the note - update LayoutParams to store the position permanently
+                    // 1. Capture the resting position BEFORE resetting translations and starting new animation
+                    int restX = (int) v.getX();
+                    int restY = (int) v.getY();
+
+                    // 2. Update LayoutParams to store the position permanently
                     FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) v.getLayoutParams();
-                    params.leftMargin = (int) v.getX();
-                    params.topMargin = (int) v.getY();
-                    params.rightMargin = -v.getWidth(); // Crucial to prevent squishing on the right side
+                    params.leftMargin = restX;
+                    params.topMargin = restY;
+                    params.rightMargin = -v.getWidth(); 
                     params.bottomMargin = -v.getHeight();
 
                     v.setTranslationX(0);
                     v.setTranslationY(0);
                     v.setLayoutParams(params);
 
+                    // 3. Update Database with the precise rest position
+                    updateNoteInDatabase(wrapper);
+
+                    // 4. Resume floating animation from the new rest position
                     wrapper.animator = startFloatingAnimation(v);
 
                     if (System.currentTimeMillis() - lastTouchTime[0] < 200 && !isDragging[0]) {
@@ -452,12 +521,14 @@ public class MainActivity extends AppCompatActivity {
         dialog.setOnDismissListener(d -> isDialogActive = false);
 
         btnDelete.setOnClickListener(v -> {
+            if (editingWrapper == null) return;
             new AlertDialog.Builder(this)
                 .setTitle("Delete Note?")
                 .setMessage("This note will be lost in space.")
                 .setPositiveButton("Delete", (d, which) -> {
                     notesContainer.removeView(editingWrapper.view);
                     noteWrappers.remove(editingWrapper);
+                    deleteNoteFromDatabase(editingWrapper);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -491,8 +562,9 @@ public class MainActivity extends AppCompatActivity {
                 editingWrapper.type = selectedType[0];
                 editingWrapper.content = content;
                 updateNoteView(editingWrapper.view, editingWrapper.type, editingWrapper.content);
+                updateNoteInDatabase(editingWrapper);
             } else {
-                addNote(selectedType[0], content, 100 + random.nextInt(300), 200 + random.nextInt(400), 0);
+                createNewNote(selectedType[0], content, 100 + random.nextInt(300), 200 + random.nextInt(400), 0);
             }
             dialog.dismiss();
         });
@@ -512,6 +584,7 @@ public class MainActivity extends AppCompatActivity {
                     notesContainer.removeView(wrapper.view);
                 }
                 noteWrappers.clear();
+                executor.execute(() -> database.noteDao().deleteAll());
             })
             .setNegativeButton("No", null)
             .create();
